@@ -1,0 +1,16 @@
+[package]
+name = "wr2-linear-wheel-steering"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Linear, speed-independent wheel steering for World Racing 2 - Champion Edition"
+
+[lib]
+name = "dinput8"
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+strip = true

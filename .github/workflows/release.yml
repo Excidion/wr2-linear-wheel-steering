@@ -1,0 +1,39 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 tests, builds and publishes that version.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag matches the version in Cargo.toml
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Tag $env:GITHUB_REF_NAME does not match Cargo.toml version $version"
+          }
+
+      # Same toolchain as used for local testing; it needs no extra runtime DLLs.
+      - name: Select the GNU Rust toolchain
+        run: rustup default stable-x86_64-pc-windows-gnu
+
+      - name: Test, build and package
+        shell: pwsh
+        run: ./tools/package.ps1
+
+      - name: Create the GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = (Get-Item dist/*.zip).FullName
+          gh release create $env:GITHUB_REF_NAME $zip --verify-tag --title "$env:GITHUB_REF_NAME" --generate-notes
